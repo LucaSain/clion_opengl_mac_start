@@ -3,24 +3,50 @@ project(ACG)
 
 set(CMAKE_CXX_STANDARD 17)
 
-# Find necessary packages
-find_package(OpenGL REQUIRED)
-find_package(glfw3 REQUIRED) # Modern way to find GLFW
-find_package(glm REQUIRED)   # <-- ADD THIS to find the GLM library
+# --- Find necessary packages ---
+# DO NOT find_package(OpenGL) when using GLAD
+find_package(glfw3 REQUIRED)
+find_package(glm REQUIRED)
 
-# No need for include_directories() or link_directories() when using targets
 
-# Add your executable
+
+# --- Add your executable ---
 add_executable(ACG
         main.cpp
-        shader.h
-        shader.cpp
+        src/Shader/shader.h
+        src/Shader/shader.cpp
+        src/glad.c
+        src/Camera/camera.hpp
+        src/Camera/camera.cpp
+        src/Globals/globals.cpp
 )
 
-# Link the libraries using their CMake targets
-# This automatically adds include directories and libraries to the target.
-target_link_libraries(ACG PRIVATE
-        OpenGL::GL
-        glfw         # <-- Use the glfw target
-        glm::glm     # <-- ADD THIS to link GLM
+# --- Include Directories ---
+
+
+
+# Tell CMake where to find the glad/ and KHR/ headers
+target_include_directories(ACG PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+# --- Link Libraries ---
+target_link_libraries(ACG PRIVATE
+        glfw     # glfw target
+        glm::glm # glm target
+        # DO NOT link OpenGL::GL or src/glad.c here
+)
+
+
+
+# --- Add macOS specific linking ---
+# This is what links the actual OpenGL library on your system
+if (APPLE)
+    target_link_libraries(ACG PRIVATE
+            "-framework OpenGL"
+            "-framework Cocoa"
+            "-framework IOKit"
+    )
+    # Optional: silence the deprecation warnings for OpenGL on macOS
+    target_compile_definitions(ACG PRIVATE GL_SILENCE_DEPRECATION)
+endif (APPLE)
